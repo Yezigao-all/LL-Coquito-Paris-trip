@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>巴黎行程 · Paris Trip 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Noto+Serif+SC:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --cream: #f5f0e8;
+    --ink: #1a1714;
+    --gold: #b8935a;
+    --rose: #c9726b;
+    --sage: #7a9e7e;
+    --slate: #5a6472;
+    --paper: #faf7f2;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Noto Serif SC', serif; background: var(--cream); color: var(--ink); min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    background: var(--ink); color: var(--cream);
+    padding: 24px 24px 18px; position: relative; overflow: hidden;
+  }
+  .header::before {
+    content: ''; position: absolute; top: -40px; right: -40px;
+    width: 180px; height: 180px; border-radius: 50%;
+    border: 1px solid rgba(184,147,90,0.3);
+  }
+  .header::after {
+    content: ''; position: absolute; top: -60px; right: -60px;
+    width: 240px; height: 240px; border-radius: 50%;
+    border: 1px solid rgba(184,147,90,0.15);
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .header-label { font-size: 11px; letter-spacing: 3px; color: var(--gold); text-transform: uppercase; margin-bottom: 5px; }
+  .header h1 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; line-height: 1.1; margin-bottom: 4px; }
+  .header-sub { font-size: 12px; color: rgba(245,240,232,0.6); letter-spacing: 1px; }
+
+  /* LANG TOGGLE */
+  .lang-btn {
+    background: rgba(184,147,90,0.2); border: 1px solid rgba(184,147,90,0.5);
+    color: var(--gold); font-size: 11px; padding: 5px 10px; border-radius: 20px;
+    cursor: pointer; letter-spacing: 1px; white-space: nowrap; flex-shrink: 0;
+    font-family: 'Noto Serif SC', serif; transition: all 0.2s; margin-top: 2px;
+  }
+  .lang-btn:hover { background: rgba(184,147,90,0.35); }
+
+  .header-meta {
+    display: flex; gap: 16px; margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid rgba(245,240,232,0.15); flex-wrap: wrap;
+  }
+  .meta-item { display: flex; flex-direction: column; gap: 2px; }
+  .meta-label { font-size: 10px; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; }
+  .meta-value { font-size: 12px; color: var(--cream); }
+
+  /* HOTEL BANNER */
+  .hotel-banner {
+    background: #fff8e8; border-left: 3px solid var(--gold);
+    margin: 12px 16px 0; padding: 10px 14px;
+    border-radius: 0 6px 6px 0; font-size: 12px; line-height: 1.6; color: #5a4a2a;
+  }
+  .hotel-banner strong { color: #8a6530; display: block; font-size: 11px; letter-spacing: 1px; margin-bottom: 2px; }
+
+  /* NOTICE */
+  .notice {
+    background: #e8f0ff; border-left: 3px solid #5a6aaa;
+    margin: 10px 16px 0; padding: 10px 14px;
+    border-radius: 0 6px 6px 0; font-size: 12px; line-height: 1.6; color: #3a3a6a;
+  }
+  .notice strong { display: block; margin-bottom: 3px; font-size: 11px; letter-spacing: 1px; color: #5a5aaa; }
+
+  /* MAP */
+  #map { height: 240px; margin: 12px 16px 4px; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.12); }
+  .map-hint { text-align: center; font-size: 11px; color: var(--slate); margin-bottom: 16px; letter-spacing: 0.5px; }
+
+  /* TABS */
+  .tabs {
+    display: flex; padding: 0 16px; margin-bottom: 0;
+    overflow-x: auto; scrollbar-width: none; gap: 4px;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0; padding: 8px 12px; font-size: 11.5px;
+    font-family: 'Noto Serif SC', serif; border: none;
+    background: rgba(26,23,20,0.07); color: var(--slate);
+    cursor: pointer; border-radius: 8px 8px 0 0; transition: all 0.2s; letter-spacing: 0.5px;
+  }
+  .tab.active { background: var(--ink); color: var(--cream); }
+  .tab-date { font-size: 10px; opacity: 0.7; display: block; }
+
+  /* DAY PANEL */
+  .day-panel { display: none; background: var(--paper); border-radius: 0 10px 10px 10px; margin: 0 16px; padding: 0 0 8px; box-shadow: 0 4px 24px rgba(0,0,0,0.07); }
+  .day-panel.active { display: block; }
+
+  /* STOP */
+  .stop { display: flex; gap: 12px; padding: 14px 16px; border-bottom: 1px solid rgba(26,23,20,0.07); }
+  .stop:last-child { border-bottom: none; }
+  .stop-time { flex-shrink: 0; width: 44px; text-align: right; padding-top: 2px; }
+  .stop-time span { font-size: 11px; color: var(--slate); display: block; line-height: 1.3; }
+  .stop-dot { flex-shrink: 0; width: 20px; display: flex; flex-direction: column; align-items: center; padding-top: 4px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--gold); background: var(--paper); flex-shrink: 0; }
+  .dot.food { border-color: var(--rose); }
+  .dot.transport { border-color: var(--sage); }
+  .dot.hotel { border-color: var(--slate); background: var(--slate); }
+  .stop-line { flex: 1; width: 1px; background: rgba(184,147,90,0.2); margin-top: 4px; }
+  .stop-content { flex: 1; min-width: 0; }
+  .stop-emoji { font-size: 15px; margin-right: 4px; }
+  .stop-name { font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.3; margin-bottom: 2px; }
+  .stop-name-en { font-size: 11px; color: var(--slate); font-style: italic; margin-bottom: 4px; }
+  .stop-note { font-size: 12px; color: var(--slate); line-height: 1.5; margin-bottom: 7px; }
+
+  /* TAGS */
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+  .tag { font-size: 10.5px; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.3px; }
+  .tag-pay { background: #e8f4e8; color: #3a7a3a; }
+  .tag-warn { background: #fff3e0; color: #8a5a00; }
+  .tag-info { background: #e8eef8; color: #3a4a7a; }
+  .tag-food { background: #fce8e8; color: #8a3a3a; }
+
+  /* BUTTONS */
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 10px; border-radius: 6px; font-size: 11.5px;
+    font-family: 'Noto Serif SC', serif; text-decoration: none;
+    border: none; cursor: pointer; transition: opacity 0.15s;
+  }
+  .btn:active { opacity: 0.7; }
+  .btn-nav { background: var(--ink); color: var(--cream); }
+  .btn-xhs { background: #ff2442; color: white; }
+  .btn-book { background: var(--gold); color: white; }
+  .btn-dianping { background: #ff6600; color: white; }
+
+  /* SECTION HEADER */
+  .section-header {
+    padding: 10px 16px 4px; font-size: 10px; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--gold); border-bottom: 1px solid rgba(184,147,90,0.15);
+  }
+
+  .bottom-space { height: 32px; }
+  .footer { text-align: center; padding: 20px; font-size: 11px; color: rgba(90,100,114,0.6); letter-spacing: 0.5px; }
+
+  /* BILINGUAL HELPERS */
+  .zh { display: inline; }
+  .es { display: none; }
+  body.lang-es .zh { display: none; }
+  body.lang-es .es { display: inline; }
+  .zh-block { display: block; }
+  .es-block { display: none; }
+  body.lang-es .zh-block { display: none; }
+  body.lang-es .es-block { display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="header-label">✈ Voyage à Paris</div>
+      <h1>
+        <span class="zh-block">巴黎行程 2026</span>
+        <span class="es-block" style="font-family:'Playfair Display',serif">París 2026</span>
+      </h1>
+      <div class="header-sub">
+        <span class="zh">4晚 · 两人 · 6月4–8日</span>
+        <span class="es">4 noches · 2 personas · 4–8 junio</span>
+      </div>
+    </div>
+    <button class="lang-btn" id="langBtn">ES →</button>
+  </div>
+  <div class="header-meta">
+    <div class="meta-item">
+      <span class="meta-label"><span class="zh">抵达</span><span class="es">Llegada</span></span>
+      <span class="meta-value">6/4 Thu 22:05 ORY</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label"><span class="zh">离开</span><span class="es">Salida</span></span>
+      <span class="meta-value">6/8 Mon 06:00 CDG</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label"><span class="zh">住宿</span><span class="es">Alojamiento</span></span>
+      <span class="meta-value">
+        <span class="zh">两处</span><span class="es">2 sitios</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- HOTEL INFO -->
+<div class="hotel-banner">
+  <strong>🏨 <span class="zh">6/4–6/5 酒店</span><span class="es">6/4–6/5 Hotel</span></strong>
+  Hotel Convention Montparnasse — 41 Rue Alain Chartier, 75015 Paris · <a href="tel:0148284300" style="color:#8a6530">01 48 28 43 00</a><br>
+  <span class="zh">📍 15区 · 蒙帕纳斯站附近</span><span class="es">📍 Distrito 15 · Cerca de Montparnasse</span>
+</div>
+<div class="hotel-banner" style="margin-top:6px">
+  <strong>🏠 <span class="zh">6/6–6/7 Airbnb</span><span class="es">6/6–6/7 Airbnb</span></strong>
+  1 Rue Le Nôtre, Paris 75016<br>
+  <span class="zh">📍 16区 · 特罗卡德罗附近，步行可达铁塔</span><span class="es">📍 Distrito 16 · Cerca de Trocadéro, Torre Eiffel a pie</span>
+</div>
+
+<div class="notice">
+  <strong>📋 <span class="zh">出发前务必完成</span><span class="es">Antes de salir, reserva ya</span></strong>
+  <span class="zh">① Go City Pass Plus（含铁塔+卢浮宫+奥赛+游船） ② 铁塔登顶预约（周六20:30场） ③ 卢浮宫时间段预约（周六9:00） ④ 巴黎圣母院免费预约 ⑤ Apple Wallet 买 Navigo Easy 交通卡</span>
+  <span class="es">① Go City Pass Plus (Torre Eiffel + Louvre + Orsay + crucero) ② Reserva subida a la Torre (sáb 20:30) ③ Reserva Louvre (sáb 9:00) ④ Reserva gratuita Notre-Dame ⑤ Navigo Easy en Apple Wallet</span>
+</div>
+
+<div id="map"></div>
+<div class="map-hint">
+  <span class="zh">点击地图标记查看详情</span>
+  <span class="es">Toca un marcador para ver detalles</span>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" >
+    6/4<span class="tab-date"><span class="zh">周四·落地</span><span class="es">Jue·llegada</span></span>
+  </button>
+  <button class="tab" >
+    6/5<span class="tab-date"><span class="zh">周五·活动</span><span class="es">Vie·evento</span></span>
+  </button>
+  <button class="tab" >
+    6/6<span class="tab-date"><span class="zh">周六·卢浮+蒙马特</span><span class="es">Sáb·Louvre+Montm.</span></span>
+  </button>
+  <button class="tab" >
+    6/7<span class="tab-date"><span class="zh">周日·玛黑+奥赛</span><span class="es">Dom·Marais+Orsay</span></span>
+  </button>
+  <button class="tab" >
+    6/8<span class="tab-date"><span class="zh">周一·离开</span><span class="es">Lun·vuelta</span></span>
+  </button>
+</div>
+
+<!-- ===== DAY 0: 6/4 Wednesday ===== -->
+<div class="day-panel active" id="day-0">
+  <div class="section-header">
+    <span class="zh">周四 · 落地夜 · 安顿 Montparnasse</span>
+    <span class="es">Jueves · Noche de llegada · Montparnasse</span>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>22:05</span></div>
+    <div class="stop-dot"><div class="dot transport"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">✈️ <span class="zh">抵达奥利机场 ORY</span><span class="es">Llegada aeropuerto ORY</span></div>
+      <div class="stop-name-en">Aéroport Paris-Orly · Terminal 1</div>
+      <div class="stop-note">
+        <span class="zh">深夜抵达，建议打 Uber/Bolt 到酒店，约 €35–45，约 35 分钟。RER 深夜班次少，行李多不方便。</span>
+        <span class="es">Llegada de noche, recomendamos Uber/Bolt al hotel, aprox. €35–45, unos 35 min. El RER de noche es poco frecuente.</span>
+      </div>
+      <div class="tags"><span class="tag tag-warn">💳 <span class="zh">打车约€35–45</span><span class="es">Taxi aprox. €35–45</span></span></div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.7262,2.3652,'Paris Orly Airport')">🗺 <span class="zh">导航</span><span class="es">Navegar</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>23:15</span></div>
+    <div class="stop-dot"><div class="dot hotel"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">🏨 Hotel Convention Montparnasse</div>
+      <div class="stop-name-en">41 Rue Alain Chartier, 75015 · <a href="tel:0148284300" style="color:var(--slate)">01 48 28 43 00</a></div>
+      <div class="stop-note">
+        <span class="zh">安顿放行李，今晚简单休息。明天白天有活动，不安排观光。</span>
+        <span class="es">Dejar las maletas y descansar. Mañana hay actividades, sin turismo.</span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.8390,2.3095,'Hotel Convention Montparnasse')">🗺 <span class="zh">导航到酒店</span><span class="es">Ir al hotel</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span><span class="zh">随意</span><span class="es">Libre</span></span></div>
+    <div class="stop-dot"><div class="dot"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">🌃 <span class="zh">Montparnasse 宵夜随便吃</span><span class="es">Cena ligera en Montparnasse</span></div>
+      <div class="stop-note">
+        <span class="zh">Rue du Commerce 或酒店附近有不少小餐馆，深夜也有开着的。不用走远。</span>
+        <span class="es">Hay varios restaurantes cerca del hotel en Rue du Commerce, algunos abiertos de noche.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DAY 1: 6/5 Thursday ===== -->
+<div class="day-panel" id="day-1">
+  <div class="section-header">
+    <span class="zh">周五 · 活动日 · 居家工作</span>
+    <span class="es">Viernes · Día de evento · Trabajo desde casa</span>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span><span class="zh">全天</span><span class="es">Todo el día</span></span></div>
+    <div class="stop-dot"><div class="dot transport"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">💻 <span class="zh">居家工作 + 活动</span><span class="es">Trabajo remoto + evento</span></div>
+      <div class="stop-note">
+        <span class="zh">今天白天工作，有活动要参加。景点全挪到周六和周日。酒店在 Montparnasse，15区，附近可以找午饭。</span>
+        <span class="es">Hoy trabajo + evento. Las visitas turísticas se trasladan al sábado y domingo. El hotel está en Montparnasse, Distrito 15.</span>
+      </div>
+      <div class="tags">
+        <span class="tag tag-info"><span class="zh">🏨 住 Montparnasse 酒店</span><span class="es">🏨 Hotel Montparnasse</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span><span class="zh">晚上</span><span class="es">Noche</span></span></div>
+    <div class="stop-dot"><div class="dot food"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">🍽️ <span class="zh">活动结束后晚饭</span><span class="es">Cena tras el evento</span></div>
+      <div class="stop-name-en">Montparnasse · 75015</div>
+      <div class="stop-note">
+        <span class="zh">活动结束后轻松吃顿饭。Rue du Montparnasse 有很多传统法式小馆（crêperie 布列塔尼可丽饼是这一带特色！），早点休息——明天要搬到16区 Airbnb 并开始正式旅游。</span>
+        <span class="es">Cena tranquila. Rue du Montparnasse tiene muchos bistros franceses (¡las crêperies bretonas son típicas de aquí!). Descansar pronto — mañana hay que cambiar al Airbnb del Distrito 16.</span>
+      </div>
+      <div class="tags"><span class="tag tag-food"><span class="zh">🥞 试试布列塔尼可丽饼</span><span class="es">🥞 Crêperies bretones</span></span></div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.8425,2.3197,'Rue du Montparnasse Paris')">🗺 <span class="zh">蒙帕纳斯街</span><span class="es">Rue Montparnasse</span></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DAY 2: 6/6 Saturday ===== -->
+<div class="day-panel" id="day-2">
+  <div class="section-header">
+    <span class="zh">周六 · 搬到16区 → 卢浮宫 → 蒙马特 → 铁塔登顶</span>
+    <span class="es">Sábado · Llegada Airbnb → Louvre → Montmartre → Torre Eiffel</span>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>09:00</span></div>
+    <div class="stop-dot"><div class="dot hotel"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">🏠 <span class="zh">退房 → 入住 Airbnb</span><span class="es">Check-out → Check-in Airbnb</span></div>
+      <div class="stop-name-en">1 Rue Le Nôtre, 75016 Paris</div>
+      <div class="stop-note">
+        <span class="zh">从 Montparnasse 酒店打车或地铁（约 20 分钟）到16区 Airbnb，放下行李。16区离铁塔步行约 15 分钟，今晚登顶超方便！</span>
+        <span class="es">Del hotel Montparnasse en taxi o metro (unos 20 min) al Airbnb del Distrito 16. A 15 min a pie de la Torre Eiffel — ideal para esta noche.</span>
+      </div>
+      <div class="tags">
+        <span class="tag tag-info"><span class="zh">📍 16区，铁塔步行15分钟</span><span class="es">📍 Dist. 16, Torre a 15 min a pie</span></span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.8593,2.2842,'1 Rue Le Notre Paris 75016')">🗺 <span class="zh">导航到Airbnb</span><span class="es">Ir al Airbnb</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>10:00</span></div>
+    <div class="stop-dot"><div class="dot"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🏛️</span><span class="zh">卢浮宫</span><span class="es">Museo del Louvre</span></div>
+      <div class="stop-name-en">Musée du Louvre · 75001</div>
+      <div class="stop-note">
+        <span class="zh">从 Airbnb 地铁约 25 分钟。建议走 Carrousel du Louvre 地铁站入口，比金字塔快。重点：蒙娜丽莎、断臂维纳斯、胜利女神。至少 3–4h。</span>
+        <span class="es">Desde el Airbnb, unos 25 min en metro. Entrar por la estación Carrousel du Louvre es más rápido. Imprescindible: Mona Lisa, Venus de Milo, Victoria de Samotracia. Al menos 3–4h.</span>
+      </div>
+      <div class="tags">
+        <span class="tag tag-info"><span class="zh">Go City Pass 含</span><span class="es">Go City Pass incluido</span></span>
+        <span class="tag tag-warn"><span class="zh">需提前预约时间段</span><span class="es">Reservar franja horaria</span></span>
+        <span class="tag tag-info">⏱ 3–4h</span>
+        <span class="tag tag-warn"><span class="zh">周二闭馆</span><span class="es">Cerrado martes</span></span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.860611,2.337644,'Louvre Museum Paris')">🗺 <span class="zh">导航</span><span class="es">Navegar</span></a>
+        <a class="btn btn-book" href="https://www.louvre.fr/en/visit/tickets" target="_blank">📅 <span class="zh">预约</span><span class="es">Reservar</span></a>
+        <a class="btn btn-xhs" href="#" onclick="openXhs(event,'卢浮宫攻略路线')">📕 <span class="zh">小红书</span><span class="es">XiaoHongShu</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>13:30</span></div>
+    <div class="stop-dot"><div class="dot food"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🍜</span>Biubiu <span class="zh">麻辣烫</span><span class="es">Mala Tang</span></div>
+      <div class="stop-name-en">36 Rue de Richelieu, 75001 · <span class="zh">卢浮宫步行5分钟</span><span class="es">5 min a pie del Louvre</span></div>
+      <div class="stop-note">
+        <span class="zh">就在卢浮宫旁边，评分 4.7！建议 13:00 前到避免排长队。骨汤底 or 咖喱底，芝麻酱是灵魂。周一不开。</span>
+        <span class="es">Al lado del Louvre, ¡puntuación 4.7! Llegar antes de las 13:00 para evitar cola larga. Caldo de hueso o curry, con salsa de sésamo imprescindible. Cerrado lunes.</span>
+      </div>
+      <div class="tags">
+        <span class="tag tag-food"><span class="zh">麻辣烫</span><span class="es">Mala Tang</span></span>
+        <span class="tag tag-warn"><span class="zh">周一不开</span><span class="es">Cerrado lunes</span></span>
+        <span class="tag tag-pay">💳</span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.865643,2.337009,'Biubiu Mala Tang Paris')">🗺 <span class="zh">导航</span><span class="es">Navegar</span></a>
+        <a class="btn btn-xhs" href="#" onclick="openXhs(event,'Biubiu麻辣烫巴黎')">📕 <span class="zh">小红书</span><span class="es">XiaoHongShu</span></a>
+        <a class="btn btn-dianping" href="#" onclick="openDianping(event,'Biubiu 麻辣烫 巴黎')">🟠 <span class="zh">大众点评</span><span class="es">Dianping</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>15:30</span></div>
+    <div class="stop-dot"><div class="dot"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">⛪</span><span class="zh">蒙马特 · 圣心堂</span><span class="es">Montmartre · Sacré-Cœur</span></div>
+      <div class="stop-name-en">Sacré-Cœur · 75018</div>
+      <div class="stop-note">
+        <span class="zh">Metro 2 → Anvers，步行上山。圣心堂免费，俯瞰巴黎全景超美。周边小街艺术家画摊、纪念品铺，慢慢逛约 2h。</span>
+        <span class="es">Metro 2 → Anvers, subir a pie. Entrada gratuita, vistas panorámicas espectaculares. Callejuelas con artistas y tiendas de souvenirs, unos 2h paseando.</span>
+      </div>
+      <div class="tags">
+        <span class="tag tag-info"><span class="zh">免费入场</span><span class="es">Entrada gratuita</span></span>
+        <span class="tag tag-info">⏱ 2h</span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.886704,2.343104,'Sacré-Cœur Montmartre Paris')">🗺 <span class="zh">导航</span><span class="es">Navegar</span></a>
+        <a class="btn btn-xhs" href="#" onclick="openXhs(event,'蒙马特攻略')">📕 <span class="zh">小红书</span><span class="es">XiaoHongShu</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>18:00</span></div>
+    <div class="stop-dot"><div class="dot food"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">☕</span><span class="zh">蒙马特咖啡休息</span><span class="es">Café en Montmartre</span></div>
+      <div class="stop-note">
+        <span class="zh">aka coffee shop 或 buddy buddy 花生酱咖啡（小红书清单），坐一会儿补充体力，再回 Airbnb 换装，准备铁塔登顶。</span>
+        <span class="es">Parar en aka coffee shop o buddy buddy (lista XiaoHongShu), descansar y volver al Airbnb para cambiarse antes de subir a la Torre.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>19:30</span></div>
+    <div class="stop-dot"><div class="dot food"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🍽️</span><span class="zh">铁塔周边晚饭</span><span class="es">Cena cerca de la Torre</span></div>
+      <div class="stop-name-en">Rue Cler · 75007</div>
+      <div class="stop-note">
+        <span class="zh">从 Airbnb 步行过去，Rue Cler 美食街有很多法式小馆。不要吃太撑——登顶后顶层风大会很冷 🧥</span>
+        <span class="es">Desde el Airbnb a pie. Rue Cler tiene muchos bistros franceses. No comer demasiado — en lo alto de la Torre hace frío 🧥</span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.8558,2.3043,'Rue Cler Paris 75007')">🗺 <span class="zh">Rue Cler</span><span class="es">Rue Cler</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>20:30</span></div>
+    <div class="stop-dot"><div class="dot"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🗼</span><span class="zh">埃菲尔铁塔 · 登顶</span><span class="es">Torre Eiffel · Subida a la cima</span></div>
+      <div class="stop-name-en">Tour Eiffel · 75007 · <span class="zh">步行15分钟从Airbnb</span><span class="es">15 min a pie del Airbnb</span></div>
+      <div class="stop-note">
+        <span class="zh">6月日落约 21:40，20:30 登顶可以在顶上看日落！Go City Pass 含票但需提前预约时间段。顶层风大，带外套。登顶后步行回 Airbnb 约 15 分钟。</span>
+        <span class="es">El atardecer en junio es sobre las 21:40, ¡subiendo a las 20:30 lo verás desde arriba! Go City Pass incluido pero hay que reservar. Arriba hace viento, llevar chaqueta. Vuelta al Airbnb a pie ~15 min.</span>
+      </div>
+      <div class="tags">
+        <span class="tag tag-info"><span class="zh">Go City Pass 含</span><span class="es">Go City Pass incluido</span></span>
+        <span class="tag tag-warn"><span class="zh">务必提前预约</span><span class="es">Reservar con antelación</span></span>
+        <span class="tag tag-warn"><span class="zh">带外套</span><span class="es">Llevar chaqueta</span></span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.858370,2.294481,'Eiffel Tower Paris')">🗺 <span class="zh">导航</span><span class="es">Navegar</span></a>
+        <a class="btn btn-book" href="https://ticket.toureiffel.paris/en" target="_blank">📅 <span class="zh">预约登顶</span><span class="es">Reservar subida</span></a>
+        <a class="btn btn-xhs" href="#" onclick="openXhs(event,'埃菲尔铁塔登顶攻略')">📕 <span class="zh">小红书</span><span class="es">XiaoHongShu</span></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DAY 3: 6/7 Sunday ===== -->
+<div class="day-panel" id="day-3">
+  <div class="section-header">
+    <span class="zh">周日 · 玛黑区 + 奥赛 + 巴黎圣母院 + 游船</span>
+    <span class="es">Domingo · Marais + Orsay + Notre-Dame + crucero</span>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>09:30</span></div>
+    <div class="stop-dot"><div class="dot food"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🍞</span>Carré Pain de Mie</div>
+      <div class="stop-name-en">5 Rue Rambuteau, 75004 · <span class="zh">玛黑区</span><span class="es">Marais</span></div>
+      <div class="stop-note">
+        <span class="zh">全网推荐的法式吐司，现烤等 15 分钟，热气腾腾从箱子里拿出来。周日 10:00 开门，建议 10 点到。只能外带，附近长椅坐着吃超有感觉。</span>
+        <span class="es">La tostada francesa más famosa de París, recién horneada en 15 min, sale humeante. Abre a las 10:00 los domingos, llegar a la apertura. Solo para llevar — comerla en un banco cercano es lo mejor.</span>
+      </div>
+      <div class="tags">
+        <span class="tag tag-food"><span class="zh">烘焙 · 外带</span><span class="es">Panadería · Para llevar</span></span>
+        <span class="tag tag-info">10:00 <span class="zh">开门</span><span class="es">abre</span></span>
+        <span class="tag tag-pay">💳</span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.860193,2.356311,'Carré Pain de Mie Paris')">🗺 <span class="zh">导航</span><span class="es">Navegar</span></a>
+        <a class="btn btn-xhs" href="#" onclick="openXhs(event,'Carré Pain de Mie 法式吐司')">📕 <span class="zh">小红书</span><span class="es">XiaoHongShu</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>10:30</span></div>
+    <div class="stop-dot"><div class="dot"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🏘️</span><span class="zh">玛黑区漫步 · 孚日广场</span><span class="es">Paseo por el Marais · Place des Vosges</span></div>
+      <div class="stop-name-en">Place des Vosges · 75004</div>
+      <div class="stop-note">
+        <span class="zh">巴黎最古老的皇家广场，红砖拱廊围绕，很有气质。Victor Hugo 故居在6号可免费进。Rue des Francs-Bourgeois 周边独立小店很好逛。</span>
+        <span class="es">La plaza real más antigua de París, rodeada de arcadas de ladrillo rojo. La casa de Victor Hugo en el nº 6, entrada gratuita. Rue des Francs-Bourgeois llena de tiendas independientes.</span>
+      </div>
+      <div class="tags"><span class="tag tag-info">⏱ <span class="zh">1.5h 随意逛</span><span class="es">1.5h paseo libre</span></span></div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.855611,2.365527,'Place des Vosges Paris')">🗺 <span class="zh">孚日广场</span><span class="es">Place des Vosges</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>12:30</span></div>
+    <div class="stop-dot"><div class="dot food"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🥢</span><span class="zh">午饭 · 玛黑区中餐</span><span class="es">Almuerzo · Restaurante chino en Marais</span></div>
+      <div class="stop-note">
+        <span class="zh">可选：Best Tofu 童氏豆腐坊 或 le royal china 粤式茶餐厅（均来自小红书清单）。周日人多，提前确认营业状态。</span>
+        <span class="es">Opciones: Best Tofu o le royal china (lista XiaoHongShu). Los domingos hay mucha gente, confirmar horario de apertura.</span>
+      </div>
+      <div class="tags"><span class="tag tag-food"><span class="zh">中餐</span><span class="es">Cocina china</span></span></div>
+      <div class="actions">
+        <a class="btn btn-xhs" href="#" onclick="openXhs(event,'Best Tofu 童氏豆腐坊 巴黎')">📕 <span class="zh">小红书</span><span class="es">XiaoHongShu</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>14:00</span></div>
+    <div class="stop-dot"><div class="dot"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">⛪</span><span class="zh">巴黎圣母院</span><span class="es">Catedral de Notre-Dame</span></div>
+      <div class="stop-name-en">Notre-Dame de Paris · 75004</div>
+      <div class="stop-note">
+        <span class="zh">2024年底重新开放，内部焕然一新！步行从玛黑区约 15 分钟。免费入场，但建议提前网上预约时间段，高峰期等候较长。</span>
+        <span class="es">Reabierta a finales de 2024, interior completamente renovado. Entrada gratuita, pero reservar en línea. A 15 min a pie desde el Marais.</span>
+      </div>
+      <div class="tags">
+        <span class="tag tag-info"><span class="zh">免费入场</span><span class="es">Entrada gratuita</span></span>
+        <span class="tag tag-warn"><span class="zh">建议提前预约</span><span class="es">Reservar con antelación</span></span>
+        <span class="tag tag-info">⏱ 1–2h</span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.852968,2.349902,'Notre-Dame Cathedral Paris')">🗺 <span class="zh">导航</span><span class="es">Navegar</span></a>
+        <a class="btn btn-book" href="https://www.notredamedeparis.fr/en/visit/" target="_blank">📅 <span class="zh">预约入场</span><span class="es">Reservar entrada</span></a>
+        <a class="btn btn-xhs" href="#" onclick="openXhs(event,'巴黎圣母院2025攻略')">📕 <span class="zh">小红书</span><span class="es">XiaoHongShu</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>16:30</span></div>
+    <div class="stop-dot"><div class="dot"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🏛️</span><span class="zh">奥赛博物馆</span><span class="es">Musée d'Orsay</span></div>
+      <div class="stop-name-en">Musée d'Orsay · 75007 · <span class="zh">周日 21:00 关门</span><span class="es">Cierra 21:00 domingos</span></div>
+      <div class="stop-note">
+        <span class="zh">从圣母院步行或地铁约 20 分钟。印象派殿堂，梵高自画像、莫奈、雷诺瓦都在这里。下午人相对少，Go City Pass 可用。</span>
+        <span class="es">Desde Notre-Dame, 20 min a pie o en metro. El templo del impresionismo: Van Gogh, Monet, Renoir. Por la tarde hay menos gente. Go City Pass válido.</span>
+      </div>
+      <div class="tags">
+        <span class="tag tag-info"><span class="zh">Go City Pass 含</span><span class="es">Go City Pass incluido</span></span>
+        <span class="tag tag-info">⏱ 2–3h</span>
+        <span class="tag tag-warn"><span class="zh">周一闭馆</span><span class="es">Cerrado lunes</span></span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.859961,2.326561,'Musée d\'Orsay Paris')">🗺 <span class="zh">导航</span><span class="es">Navegar</span></a>
+        <a class="btn btn-xhs" href="#" onclick="openXhs(event,'奥赛博物馆攻略')">📕 <span class="zh">小红书</span><span class="es">XiaoHongShu</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>19:30</span></div>
+    <div class="stop-dot"><div class="dot food"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🍲</span>Combo Restaurant · <span class="zh">法式洋葱汤</span><span class="es">Sopa de cebolla francesa</span></div>
+      <div class="stop-name-en">29 Rue Dauphine, 75006 · <span class="zh">奥赛步行10分钟</span><span class="es">10 min a pie del Orsay</span></div>
+      <div class="stop-note">
+        <span class="zh">从奥赛步行约10分钟，小红书高推荐。法式洋葱汤、鸭胸是招牌，建议提前订位。</span>
+        <span class="es">A 10 min del Orsay. Muy recomendado en XiaoHongShu. Sopa de cebolla y pato, los platos estrella. Reservar mesa con antelación.</span>
+      </div>
+      <div class="tags">
+        <span class="tag tag-food"><span class="zh">法餐</span><span class="es">Cocina francesa</span></span>
+        <span class="tag tag-warn"><span class="zh">建议订位</span><span class="es">Reservar mesa</span></span>
+        <span class="tag tag-pay">💳</span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.854950,2.339622,'Combo Restaurant Paris')">🗺 <span class="zh">导航</span><span class="es">Navegar</span></a>
+        <a class="btn btn-dianping" href="#" onclick="openDianping(event,'Combo Restaurant 巴黎')">🟠 <span class="zh">大众点评</span><span class="es">Dianping</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>21:00</span></div>
+    <div class="stop-dot"><div class="dot"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🛥️</span><span class="zh">塞纳河游船（可选）</span><span class="es">Crucero por el Sena (opcional)</span></div>
+      <div class="stop-name-en">Bateaux Parisiens · Port de la Bourdonnais · 75007</div>
+      <div class="stop-note">
+        <span class="zh">如果还有体力，从 Combo 步行约 20 分钟到铁塔脚下，夜游塞纳河约 1h。最后一班约 22:00。明天早起CDG，量力而行。小红书说提前买约¥50，现场约€18。</span>
+        <span class="es">Si queda energía, a 20 min a pie del restaurante. Crucero nocturno por el Sena ~1h. Último barco sobre las 22:00. Mañana hay que madrugar para CDG. En XiaoHongShu, comprar antes sale ~¥50 vs €18 en taquilla.</span>
+      </div>
+      <div class="tags">
+        <span class="tag tag-info"><span class="zh">Go City Pass 含</span><span class="es">Go City Pass incluido</span></span>
+        <span class="tag tag-warn"><span class="zh">可选，量力而行</span><span class="es">Opcional según energía</span></span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,48.860385,2.293565,'Bateaux Parisiens Paris')">🗺 <span class="zh">导航</span><span class="es">Navegar</span></a>
+        <a class="btn btn-book" href="https://www.bateauxparisiens.com" target="_blank">📅 <span class="zh">预约游船</span><span class="es">Reservar crucero</span></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DAY 4: 6/8 Monday ===== -->
+<div class="day-panel" id="day-4">
+  <div class="section-header">
+    <span class="zh">周一 · 离开日 · CDG</span>
+    <span class="es">Lunes · Día de vuelta · CDG</span>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>03:30</span></div>
+    <div class="stop-dot"><div class="dot transport"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">⏰ <span class="zh">起床出发</span><span class="es">Levantarse y salir</span></div>
+      <div class="stop-note">
+        <span class="zh">从16区 Airbnb 打车到 CDG T3，约 45–60 分钟，凌晨约 €60–80（夜间溢价）。建议前一晚用 Uber 预约好。RER B 凌晨不跑，只能打车！</span>
+        <span class="es">Desde el Airbnb del Distrito 16 en taxi a CDG T3, unos 45–60 min, sobre €60–80 de noche. Reservar el Uber la noche anterior. ¡El RER B no funciona de madrugada!</span>
+      </div>
+      <div class="tags">
+        <span class="tag tag-warn">⚠️ <span class="zh">CDG ≠ ORY！T3 出发</span><span class="es">¡CDG ≠ ORY! Salida T3</span></span>
+        <span class="tag tag-warn"><span class="zh">凌晨只能打车</span><span class="es">Solo taxi de madrugada</span></span>
+      </div>
+      <div class="actions">
+        <a class="btn btn-nav" href="#" onclick="openNav(event,49.0097,2.5479,'CDG Airport Terminal 3')">🗺 <span class="zh">导航到CDG</span><span class="es">Navegar a CDG</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>04:30</span></div>
+    <div class="stop-dot"><div class="dot transport"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">🚗 <span class="zh">抵达 CDG T3</span><span class="es">Llegada CDG T3</span></div>
+      <div class="stop-note">
+        <span class="zh">航班 IB0592，Terminal 3 出发。提前打印好登机牌，行李已托运（注意0件行李额）。</span>
+        <span class="es">Vuelo IB0592, salida Terminal 3. Tener la tarjeta de embarque lista. Equipaje facturado (atención: franquicia 0 maletas).</span>
+      </div>
+      <div class="tags"><span class="tag tag-info">Terminal 3</span></div>
+    </div>
+  </div>
+
+  <div class="stop">
+    <div class="stop-time"><span>06:00</span></div>
+    <div class="stop-dot"><div class="dot transport"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">✈️ IB0592 → <span class="zh">马德里</span><span class="es">Madrid</span></div>
+      <div class="stop-note">
+        <span class="zh">飞行约 2h10min，08:10 抵达马德里 MAD Terminal 4。À bientôt, Paris! 🗼</span>
+        <span class="es">Vuelo de unas 2h10min, llega a las 08:10 a MAD Terminal 4. ¡À bientôt, Paris! 🗼</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-space"></div>
+<div class="footer"><span class="zh">巴黎 · 2026年6月 · Bon Voyage 🥂</span><span class="es">París · Junio 2026 · Bon Voyage 🥂</span></div>
+
+<script>
+// ===== LANGUAGE TOGGLE =====
+let currentLang = 'zh';
+function toggleLang() {
+  currentLang = currentLang === 'zh' ? 'es' : 'zh';
+  var isEs = currentLang === 'es';
+  // Show/hide all .zh and .es spans
+  document.querySelectorAll('.zh').forEach(function(el){ el.style.display = isEs ? 'none' : 'inline'; });
+  document.querySelectorAll('.es').forEach(function(el){ el.style.display = isEs ? 'inline' : 'none'; });
+  document.querySelectorAll('.zh-block').forEach(function(el){ el.style.display = isEs ? 'none' : 'block'; });
+  document.querySelectorAll('.es-block').forEach(function(el){ el.style.display = isEs ? 'block' : 'none'; });
+  document.getElementById('langBtn').textContent = isEs ? '中文 →' : 'ES →';
+}
+
+// ===== TAB SWITCHING =====
+function showDay(idx) {
+  document.querySelectorAll('.day-panel').forEach((p, i) => p.classList.toggle('active', i === idx));
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+  updateMapDay(idx);
+}
+
+// ===== GOOGLE MAPS NAV =====
+function openNav(e, lat, lng, name) {
+  e.preventDefault();
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad/i.test(ua);
+  const dest = encodeURIComponent(name);
+  if (isIOS) {
+    // Try Apple Maps with fallback to Google Maps
+    const appleUrl = `maps://?daddr=${lat},${lng}&q=${dest}`;
+    const googleUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=transit`;
+    window.location.href = appleUrl;
+    setTimeout(() => window.open(googleUrl, '_blank'), 400);
+  } else {
+    window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=transit`, '_blank');
+  }
+}
+
+// ===== XHS =====
+function openXhs(e, keyword) {
+  e.preventDefault();
+  const ua = navigator.userAgent;
+  const isInApp = /MicroMessenger|TikTok|Weibo/i.test(ua);
+  if (isInApp) {
+    window.open(`https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(keyword)}`, '_blank');
+  } else {
+    window.location.href = `xhsdiscover://search/${encodeURIComponent(keyword)}`;
+    setTimeout(() => window.open(`https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(keyword)}`, '_blank'), 500);
+  }
+}
+
+// ===== DIANPING =====
+function openDianping(e, keyword) {
+  e.preventDefault();
+  window.location.href = `dianping://search?keyword=${encodeURIComponent(keyword)}`;
+  setTimeout(() => window.open(`https://www.dianping.com/search/keyword/7/10_${encodeURIComponent(keyword)}`, '_blank'), 500);
+}
+
+// ===== MAP (Leaflet + CartoDB tiles, Google Maps on marker click) =====
+const allLocations = [
+  // Day 0 - ORY + Hotel Montparnasse
+  { lat: 48.7262, lng: 2.3652, label: '✈', name: 'Aéroport ORY', day: 0 },
+  { lat: 48.8390, lng: 2.3095, label: '🏨', name: 'Hotel Montparnasse', day: 0 },
+  // Day 1 - Hotel Montparnasse area
+  { lat: 48.8425, lng: 2.3197, label: '🥞', name: 'Rue du Montparnasse', day: 1 },
+  // Day 2 - Airbnb 16e + Louvre + Biubiu + Montmartre + Eiffel
+  { lat: 48.8593, lng: 2.2842, label: '🏠', name: 'Airbnb 16e', day: 2 },
+  { lat: 48.860611, lng: 2.337644, label: '🏛', name: 'Louvre', day: 2 },
+  { lat: 48.865643, lng: 2.337009, label: '🍜', name: 'Biubiu 麻辣烫', day: 2 },
+  { lat: 48.886704, lng: 2.343104, label: '⛪', name: 'Sacré-Cœur', day: 2 },
+  { lat: 48.858370, lng: 2.294481, label: '🗼', name: 'Tour Eiffel', day: 2 },
+  // Day 3 - Marais + Notre-Dame + Orsay + Bateaux
+  { lat: 48.860193, lng: 2.356311, label: '🍞', name: 'Carré Pain de Mie', day: 3 },
+  { lat: 48.855611, lng: 2.365527, label: '🏘', name: 'Place des Vosges', day: 3 },
+  { lat: 48.852968, lng: 2.349902, label: '⛪', name: 'Notre-Dame', day: 3 },
+  { lat: 48.859961, lng: 2.326561, label: '🎨', name: "Musée d'Orsay", day: 3 },
+  { lat: 48.854950, lng: 2.339622, label: '🍲', name: 'Combo Restaurant', day: 3 },
+  { lat: 48.860385, lng: 2.293565, label: '🛥', name: 'Bateaux Parisiens', day: 3 },
+  // Day 4 - CDG
+  { lat: 49.0097, lng: 2.5479, label: '✈', name: 'CDG Airport', day: 4 },
+];
+
+let map, markers = [];
+
+function initMap() {
+  map = L.map('map', { zoomControl: false }).setView([48.860, 2.330], 12);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '© OpenStreetMap © CartoDB', maxZoom: 19
+  }).addTo(map);
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+  const dayColors = { 0: '#7a9e7e', 1: '#5a6472', 2: '#b8935a', 3: '#c9726b', 4: '#5a6472' };
+
+  allLocations.forEach(loc => {
+    const color = dayColors[loc.day] || '#1a1714';
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="background:${color};color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,0.35);border:2px solid white">${loc.label}</div>`,
+      iconSize: [28, 28], iconAnchor: [14, 14],
+    });
+    const m = L.marker([loc.lat, loc.lng], { icon })
+      .addTo(map)
+      .bindPopup(`<b>${loc.name}</b><br><a href="https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lng}" target="_blank" style="font-size:12px;color:#b8935a">Google Maps ↗</a>`);
+    markers.push({ marker: m, day: loc.day });
+  });
+}
+
+function updateMapDay(dayIdx) {
+  const dayMarkers = markers.filter(m => m.day === dayIdx);
+  if (dayMarkers.length > 0) {
+    const bounds = L.latLngBounds(dayMarkers.map(m => m.marker.getLatLng()));
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+  }
+}
+
+window.addEventListener('DOMContentLoaded', function() {
+  initMap();
+  updateMapDay(0);
+
+  // Lang toggle
+  document.getElementById('langBtn').addEventListener('click', toggleLang);
+
+  // Tab buttons via addEventListener
+  document.querySelectorAll('.tab').forEach(function(tab, i) {
+    tab.addEventListener('click', function(){ showDay(i); });
+  });
+});
+</script>
+</body>
+</html>
