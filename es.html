@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>París · Paris Trip 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Noto+Serif+SC:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--cream:#f5f0e8;--ink:#1a1714;--gold:#b8935a;--rose:#c9726b;--sage:#7a9e7e;--slate:#5a6472;--paper:#faf7f2}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Serif SC',serif;background:var(--cream);color:var(--ink);min-height:100vh}
+.header{background:var(--ink);color:var(--cream);padding:24px 24px 18px;position:relative;overflow:hidden}
+.header::before{content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;border:1px solid rgba(184,147,90,0.3)}
+.header::after{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;border-radius:50%;border:1px solid rgba(184,147,90,0.15)}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start}
+.header-label{font-size:11px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;margin-bottom:5px}
+.header h1{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;line-height:1.1;margin-bottom:4px}
+.header-sub{font-size:12px;color:rgba(245,240,232,0.6);letter-spacing:1px}
+.lang-btn{background:rgba(184,147,90,0.2);border:1px solid rgba(184,147,90,0.5);color:var(--gold);font-size:12px;padding:6px 12px;border-radius:20px;cursor:pointer;white-space:nowrap;flex-shrink:0;font-family:'Noto Serif SC',serif;margin-top:2px}
+.header-meta{display:flex;gap:16px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(245,240,232,0.15);flex-wrap:wrap}
+.meta-item{display:flex;flex-direction:column;gap:2px}
+.meta-label{font-size:10px;color:var(--gold);letter-spacing:2px;text-transform:uppercase}
+.meta-value{font-size:12px;color:var(--cream)}
+.hotel-banner{background:#fff8e8;border-left:3px solid var(--gold);margin:12px 16px 0;padding:10px 14px;border-radius:0 6px 6px 0;font-size:12px;line-height:1.6;color:#5a4a2a}
+.hotel-banner strong{color:#8a6530;display:block;font-size:11px;letter-spacing:1px;margin-bottom:2px}
+.notice{background:#e8f0ff;border-left:3px solid #5a6aaa;margin:10px 16px 0;padding:10px 14px;border-radius:0 6px 6px 0;font-size:12px;line-height:1.6;color:#3a3a6a}
+.notice strong{display:block;margin-bottom:3px;font-size:11px;letter-spacing:1px;color:#5a5aaa}
+#map{height:240px;margin:12px 16px 4px;border-radius:10px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.12)}
+.map-hint{text-align:center;font-size:11px;color:var(--slate);margin-bottom:16px;letter-spacing:0.5px}
+.tabs{display:flex;padding:0 16px;margin-bottom:0;overflow-x:auto;scrollbar-width:none;gap:4px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:8px 10px;font-size:11px;font-family:'Noto Serif SC',serif;border:none;background:rgba(26,23,20,0.07);color:var(--slate);cursor:pointer;border-radius:8px 8px 0 0;transition:all 0.2s;letter-spacing:0.5px}
+.tab.active{background:var(--ink);color:var(--cream)}
+.tab-date{font-size:10px;opacity:0.7;display:block}
+.day-panel{display:none;background:var(--paper);border-radius:0 10px 10px 10px;margin:0 16px;padding:0 0 8px;box-shadow:0 4px 24px rgba(0,0,0,0.07)}
+.day-panel.active{display:block}
+.stop{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(26,23,20,0.07)}
+.stop:last-child{border-bottom:none}
+.stop-time{flex-shrink:0;width:44px;text-align:right;padding-top:2px}
+.stop-time span{font-size:11px;color:var(--slate);display:block;line-height:1.3}
+.stop-dot{flex-shrink:0;width:20px;display:flex;flex-direction:column;align-items:center;padding-top:4px}
+.dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--gold);background:var(--paper);flex-shrink:0}
+.dot.food{border-color:var(--rose)}
+.dot.transport{border-color:var(--sage)}
+.dot.hotel{border-color:var(--slate);background:var(--slate)}
+.stop-line{flex:1;width:1px;background:rgba(184,147,90,0.2);margin-top:4px}
+.stop-content{flex:1;min-width:0}
+.stop-emoji{font-size:15px;margin-right:4px}
+.stop-name{font-size:14px;font-weight:600;color:var(--ink);line-height:1.3;margin-bottom:2px}
+.stop-name-en{font-size:11px;color:var(--slate);font-style:italic;margin-bottom:4px}
+.stop-note{font-size:12px;color:var(--slate);line-height:1.5;margin-bottom:7px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px}
+.tag{font-size:10.5px;padding:2px 8px;border-radius:20px;letter-spacing:0.3px}
+.tag-pay{background:#e8f4e8;color:#3a7a3a}
+.tag-warn{background:#fff3e0;color:#8a5a00}
+.tag-info{background:#e8eef8;color:#3a4a7a}
+.tag-food{background:#fce8e8;color:#8a3a3a}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:6px;font-size:11.5px;font-family:'Noto Serif SC',serif;text-decoration:none;border:none;cursor:pointer;transition:opacity 0.15s}
+.btn:active{opacity:0.7}
+.btn-nav{background:var(--ink);color:var(--cream)}
+.btn-xhs{background:#ff2442;color:white}
+.btn-book{background:var(--gold);color:white}
+.btn-dianping{background:#ff6600;color:white}
+.section-header{padding:10px 16px 4px;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);border-bottom:1px solid rgba(184,147,90,0.15)}
+.bottom-space{height:32px}
+.footer{text-align:center;padding:20px;font-size:11px;color:rgba(90,100,114,0.6);letter-spacing:0.5px}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="header-label">✈ Voyage à Paris</div>
+      <h1 style="font-family:'Playfair Display',serif">París 2026</h1>
+      <div class="header-sub">4 noches · 2 personas · 4–8 junio</div>
+    </div>
+    <a class="lang-btn" href="index.html">中文 →</a>
+  </div>
+  <div class="header-meta">
+    <div class="meta-item"><span class="meta-label">Llegada</span><span class="meta-value">6/4 Jue 22:05 ORY</span></div>
+    <div class="meta-item"><span class="meta-label">Salida</span><span class="meta-value">6/8 Lun 06:00 CDG</span></div>
+    <div class="meta-item"><span class="meta-label">Aloj.</span><span class="meta-value">2 sitios</span></div>
+  </div>
+</div>
+
+<div class="hotel-banner">
+  <strong>🏨 6/4–6/5 Hotel</strong>
+  Hotel Convention Montparnasse — 41 Rue Alain Chartier, 75015 · <a href="tel:0148284300" style="color:#8a6530">01 48 28 43 00</a><br>
+  📍 Distrito 15 · Cerca de Montparnasse
+</div>
+<div class="hotel-banner" style="margin-top:6px">
+  <strong>🏠 6/6–6/7 Airbnb</strong>
+  1 Rue Le Nôtre, Paris 75016<br>
+  📍 Distrito 16 · Cerca de Trocadéro, Torre Eiffel a pie
+</div>
+<div class="notice">
+  <strong>📋 Reservar antes de salir</strong>
+  ① Go City Pass Plus (Torre Eiffel + Louvre + Orsay + crucero) ② Reserva subida Torre (sáb 20:30) ③ Reserva Louvre (sáb 9:00) ④ Reserva gratuita Notre-Dame ⑤ Navigo Easy en Apple Wallet
+</div>
+
+<div id="map-es-placeholder" style="height:12px"></div>
+<div class="map-hint">Toca un marcador para ver detalles</div>
+
+<div class="tabs" id="tabs-es">
+  <button class="tab active" data-day="0">6/4<span class="tab-date">Jue·llegada</span></button>
+  <button class="tab" data-day="1">6/5<span class="tab-date">Vie·evento</span></button>
+  <button class="tab" data-day="2">6/6<span class="tab-date">Sáb·Louvre+Montm.</span></button>
+  <button class="tab" data-day="3">6/7<span class="tab-date">Dom·Marais+Orsay</span></button>
+  <button class="tab" data-day="4">6/8<span class="tab-date">Lun·vuelta</span></button>
+</div>
+
+<div class="day-panel active" id="es-day-0">
+  <div class="section-header">Jueves · Noche de llegada · Montparnasse</div>
+  <div class="stop">
+    <div class="stop-time"><span>22:05</span></div>
+    <div class="stop-dot"><div class="dot transport"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">✈️ Llegada aeropuerto ORY</div>
+      <div class="stop-note">Llegada de noche, recomendamos Uber/Bolt al hotel, aprox. €35–45, unos 35 min. El RER de noche es poco frecuente con equipaje.</div>
+      <div class="tags"><span class="tag tag-warn">💳 Taxi aprox. €35–45</span></div>
+      <div class="actions"><button class="btn btn-nav" onclick="openNav(48.7262,2.3652,'Paris Orly Airport')">🗺 Navegar</button></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>23:15</span></div>
+    <div class="stop-dot"><div class="dot hotel"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">🏨 Hotel Convention Montparnasse</div>
+      <div class="stop-name-en">41 Rue Alain Chartier, 75015 · <a href="tel:0148284300" style="color:var(--slate)">01 48 28 43 00</a></div>
+      <div class="stop-note">Dejar las maletas y descansar. Mañana hay actividades, sin turismo planificado.</div>
+      <div class="actions"><button class="btn btn-nav" onclick="openNav(48.8390,2.3095,'Hotel Convention Montparnasse')">🗺 Ir al hotel</button></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>Libre</span></div>
+    <div class="stop-dot"><div class="dot food"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">🌃 Cena ligera en Montparnasse</div>
+      <div class="stop-note">Hay varios restaurantes cerca del hotel en Rue du Commerce, algunos abiertos de noche.</div>
+    </div>
+  </div>
+</div>
+
+<div class="day-panel" id="es-day-1">
+  <div class="section-header">Viernes · Día de evento · Trabajo remoto</div>
+  <div class="stop">
+    <div class="stop-time"><span>Todo el día</span></div>
+    <div class="stop-dot"><div class="dot transport"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">💻 Trabajo remoto + evento</div>
+      <div class="stop-note">Hoy trabajo + evento. Las visitas turísticas se trasladan al sábado y domingo. El hotel está en Montparnasse, Distrito 15.</div>
+      <div class="tags"><span class="tag tag-info">🏨 Hotel Montparnasse</span></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>Noche</span></div>
+    <div class="stop-dot"><div class="dot food"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">🍽️ Cena tras el evento</div>
+      <div class="stop-name-en">Montparnasse · 75015</div>
+      <div class="stop-note">Rue du Montparnasse tiene muchos bistros franceses. ¡Las crêperies bretonas son típicas de aquí! Descansar pronto — mañana hay que cambiar al Airbnb del Distrito 16.</div>
+      <div class="tags"><span class="tag tag-food">🥞 Crêperies bretonas</span></div>
+      <div class="actions"><button class="btn btn-nav" onclick="openNav(48.8425,2.3197,'Rue du Montparnasse Paris')">🗺 Rue Montparnasse</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="day-panel" id="es-day-2">
+  <div class="section-header">Sábado · Airbnb → Louvre → Montmartre → Torre Eiffel</div>
+  <div class="stop">
+    <div class="stop-time"><span>09:00</span></div>
+    <div class="stop-dot"><div class="dot hotel"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">🏠 Check-out → Check-in Airbnb</div>
+      <div class="stop-name-en">1 Rue Le Nôtre, 75016 Paris</div>
+      <div class="stop-note">Del hotel Montparnasse en taxi o metro (~20 min) al Airbnb del Distrito 16. ¡A 15 min a pie de la Torre Eiffel!</div>
+      <div class="tags"><span class="tag tag-info">📍 Dist. 16, Torre a 15 min a pie</span></div>
+      <div class="actions"><button class="btn btn-nav" onclick="openNav(48.8593,2.2842,'1 Rue Le Notre Paris 75016')">🗺 Ir al Airbnb</button></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>10:00</span></div>
+    <div class="stop-dot"><div class="dot"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🏛️</span>Museo del Louvre</div>
+      <div class="stop-name-en">Musée du Louvre · 75001</div>
+      <div class="stop-note">Desde el Airbnb, ~25 min en metro. Entrar por Carrousel du Louvre es más rápido. Imprescindible: Mona Lisa, Venus de Milo, Victoria de Samotracia. Al menos 3–4h.</div>
+      <div class="tags"><span class="tag tag-info">Go City Pass incluido</span><span class="tag tag-warn">Reservar franja horaria</span><span class="tag tag-info">⏱ 3–4h</span></div>
+      <div class="actions">
+        <button class="btn btn-nav" onclick="openNav(48.860611,2.337644,'Louvre Museum Paris')">🗺 Navegar</button>
+        <a class="btn btn-book" href="https://www.louvre.fr/en/visit/tickets" target="_blank">📅 Reservar</a>
+      </div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>13:30</span></div>
+    <div class="stop-dot"><div class="dot food"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🍜</span>Biubiu Mala Tang</div>
+      <div class="stop-name-en">36 Rue de Richelieu, 75001 · 5 min a pie del Louvre</div>
+      <div class="stop-note">Al lado del Louvre, ¡puntuación 4.7! Llegar antes de las 13:00 para evitar cola. Caldo de hueso o curry, con salsa de sésamo imprescindible. Cerrado lunes.</div>
+      <div class="tags"><span class="tag tag-food">Mala Tang</span><span class="tag tag-warn">Cerrado lunes</span><span class="tag tag-pay">💳</span></div>
+      <div class="actions"><button class="btn btn-nav" onclick="openNav(48.865643,2.337009,'Biubiu Mala Tang Paris')">🗺 Navegar</button></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>15:30</span></div>
+    <div class="stop-dot"><div class="dot"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">⛪</span>Montmartre · Sacré-Cœur</div>
+      <div class="stop-name-en">Sacré-Cœur · 75018</div>
+      <div class="stop-note">Metro 2 → Anvers, subir a pie. Entrada gratuita, vistas panorámicas espectaculares. Callejuelas con artistas y tiendas de souvenirs, ~2h paseando.</div>
+      <div class="tags"><span class="tag tag-info">Entrada gratuita</span><span class="tag tag-info">⏱ 2h</span></div>
+      <div class="actions"><button class="btn btn-nav" onclick="openNav(48.886704,2.343104,'Sacré-Cœur Montmartre Paris')">🗺 Navegar</button></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>19:30</span></div>
+    <div class="stop-dot"><div class="dot food"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🍽️</span>Cena cerca de la Torre</div>
+      <div class="stop-name-en">Rue Cler · 75007</div>
+      <div class="stop-note">Desde el Airbnb a pie. Rue Cler tiene muchos bistros franceses. No comer demasiado — en lo alto de la Torre hace frío 🧥</div>
+      <div class="actions"><button class="btn btn-nav" onclick="openNav(48.8558,2.3043,'Rue Cler Paris 75007')">🗺 Rue Cler</button></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>20:30</span></div>
+    <div class="stop-dot"><div class="dot"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🗼</span>Torre Eiffel · Subida a la cima</div>
+      <div class="stop-name-en">Tour Eiffel · 75007 · 15 min a pie del Airbnb</div>
+      <div class="stop-note">El atardecer en junio es ~21:40, ¡subiendo a las 20:30 lo verás desde arriba! Go City Pass incluido pero hay que reservar franja horaria. Llevar chaqueta.</div>
+      <div class="tags"><span class="tag tag-info">Go City Pass incluido</span><span class="tag tag-warn">Reservar con antelación</span><span class="tag tag-warn">Llevar chaqueta</span></div>
+      <div class="actions">
+        <button class="btn btn-nav" onclick="openNav(48.858370,2.294481,'Eiffel Tower Paris')">🗺 Navegar</button>
+        <a class="btn btn-book" href="https://ticket.toureiffel.paris/en" target="_blank">📅 Reservar subida</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="day-panel" id="es-day-3">
+  <div class="section-header">Domingo · Marais + Notre-Dame + Orsay + crucero</div>
+  <div class="stop">
+    <div class="stop-time"><span>09:30</span></div>
+    <div class="stop-dot"><div class="dot food"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🍞</span>Carré Pain de Mie</div>
+      <div class="stop-name-en">5 Rue Rambuteau, 75004 · Marais</div>
+      <div class="stop-note">La tostada francesa más famosa de París, recién horneada en 15 min. Abre a las 10:00 los domingos. Solo para llevar — comerla en un banco cercano es lo mejor.</div>
+      <div class="tags"><span class="tag tag-food">Panadería · Para llevar</span><span class="tag tag-info">Abre 10:00</span><span class="tag tag-pay">💳</span></div>
+      <div class="actions"><button class="btn btn-nav" onclick="openNav(48.860193,2.356311,'Carré Pain de Mie Paris')">🗺 Navegar</button></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>10:30</span></div>
+    <div class="stop-dot"><div class="dot"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🏘️</span>Paseo por el Marais · Place des Vosges</div>
+      <div class="stop-name-en">Place des Vosges · 75004</div>
+      <div class="stop-note">La plaza real más antigua de París, rodeada de arcadas de ladrillo rojo. Casa de Victor Hugo en el nº 6, entrada gratuita. Rue des Francs-Bourgeois llena de tiendas.</div>
+      <div class="tags"><span class="tag tag-info">⏱ 1.5h paseo libre</span></div>
+      <div class="actions"><button class="btn btn-nav" onclick="openNav(48.855611,2.365527,'Place des Vosges Paris')">🗺 Place des Vosges</button></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>12:30</span></div>
+    <div class="stop-dot"><div class="dot food"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🥢</span>Almuerzo · Restaurante chino en Marais</div>
+      <div class="stop-note">Opciones: Best Tofu o le royal china (lista XiaoHongShu). Los domingos hay mucha gente, confirmar horario de apertura.</div>
+      <div class="tags"><span class="tag tag-food">Cocina china</span></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>14:00</span></div>
+    <div class="stop-dot"><div class="dot"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">⛪</span>Catedral de Notre-Dame</div>
+      <div class="stop-name-en">Notre-Dame de Paris · 75004</div>
+      <div class="stop-note">Reabierta a finales de 2024, interior completamente renovado. Entrada gratuita, pero reservar en línea. A 15 min a pie desde el Marais.</div>
+      <div class="tags"><span class="tag tag-info">Entrada gratuita</span><span class="tag tag-warn">Reservar con antelación</span><span class="tag tag-info">⏱ 1–2h</span></div>
+      <div class="actions">
+        <button class="btn btn-nav" onclick="openNav(48.852968,2.349902,'Notre-Dame Cathedral Paris')">🗺 Navegar</button>
+        <a class="btn btn-book" href="https://www.notredamedeparis.fr/en/visit/" target="_blank">📅 Reservar</a>
+      </div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>16:30</span></div>
+    <div class="stop-dot"><div class="dot"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🏛️</span>Musée d'Orsay</div>
+      <div class="stop-name-en">Musée d'Orsay · 75007</div>
+      <div class="stop-note">Desde Notre-Dame, 20 min a pie o en metro. El templo del impresionismo: Van Gogh, Monet, Renoir. Por la tarde hay menos gente. Go City Pass válido.</div>
+      <div class="tags"><span class="tag tag-info">Go City Pass incluido</span><span class="tag tag-info">⏱ 2–3h</span><span class="tag tag-warn">Cerrado lunes</span></div>
+      <div class="actions"><button class="btn btn-nav" onclick="openNav(48.859961,2.326561,'Musée d\'Orsay Paris')">🗺 Navegar</button></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>19:30</span></div>
+    <div class="stop-dot"><div class="dot food"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🍲</span>Combo Restaurant · Sopa de cebolla</div>
+      <div class="stop-name-en">29 Rue Dauphine, 75006 · 10 min a pie del Orsay</div>
+      <div class="stop-note">A 10 min del Orsay. Muy recomendado. Sopa de cebolla y pato, los platos estrella. Reservar mesa con antelación.</div>
+      <div class="tags"><span class="tag tag-food">Cocina francesa</span><span class="tag tag-warn">Reservar mesa</span><span class="tag tag-pay">💳</span></div>
+      <div class="actions"><button class="btn btn-nav" onclick="openNav(48.854950,2.339622,'Combo Restaurant Paris')">🗺 Navegar</button></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>21:00</span></div>
+    <div class="stop-dot"><div class="dot"></div></div>
+    <div class="stop-content">
+      <div class="stop-name"><span class="stop-emoji">🛥️</span>Crucero por el Sena (opcional)</div>
+      <div class="stop-name-en">Bateaux Parisiens · Port de la Bourdonnais · 75007</div>
+      <div class="stop-note">Si queda energía, a 20 min a pie del restaurante. Crucero nocturno ~1h. Mañana hay que madrugar para CDG. Comprar antes ~¥50 vs €18 en taquilla.</div>
+      <div class="tags"><span class="tag tag-info">Go City Pass incluido</span><span class="tag tag-warn">Opcional según energía</span></div>
+      <div class="actions">
+        <button class="btn btn-nav" onclick="openNav(48.860385,2.293565,'Bateaux Parisiens Paris')">🗺 Navegar</button>
+        <a class="btn btn-book" href="https://www.bateauxparisiens.com" target="_blank">📅 Reservar</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="day-panel" id="es-day-4">
+  <div class="section-header">Lunes · Día de vuelta · CDG</div>
+  <div class="stop">
+    <div class="stop-time"><span>03:30</span></div>
+    <div class="stop-dot"><div class="dot transport"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">⏰ Levantarse y salir</div>
+      <div class="stop-note">Desde el Airbnb del Distrito 16 en taxi a CDG T3, unos 45–60 min, sobre €60–80 de noche. Reservar el Uber la noche anterior. ¡El RER B no funciona de madrugada!</div>
+      <div class="tags"><span class="tag tag-warn">⚠️ ¡CDG ≠ ORY! Salida T3</span><span class="tag tag-warn">Solo taxi de madrugada</span></div>
+      <div class="actions"><button class="btn btn-nav" onclick="openNav(49.0097,2.5479,'CDG Airport Terminal 3')">🗺 Navegar a CDG</button></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>04:30</span></div>
+    <div class="stop-dot"><div class="dot transport"></div><div class="stop-line"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">🚗 Llegada CDG T3</div>
+      <div class="stop-note">Vuelo IB0592, salida Terminal 3. Tener la tarjeta de embarque lista.</div>
+      <div class="tags"><span class="tag tag-info">Terminal 3</span></div>
+    </div>
+  </div>
+  <div class="stop">
+    <div class="stop-time"><span>06:00</span></div>
+    <div class="stop-dot"><div class="dot transport"></div></div>
+    <div class="stop-content">
+      <div class="stop-name">✈️ IB0592 → Madrid</div>
+      <div class="stop-note">Vuelo de ~2h10min, llega a las 08:10 a MAD Terminal 4. ¡À bientôt, Paris! 🗼</div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-space"></div>
+<div class="footer">París · Junio 2026 · Bon Voyage 🥂</div>
+<script>
+(function() {
+  var currentDay = 0;
+  document.querySelectorAll('#tabs-es .tab').forEach(function(tab, i) {
+    tab.addEventListener('click', function() {
+      currentDay = i;
+      document.querySelectorAll('#tabs-es .tab').forEach(function(t,j){ t.classList.toggle('active', j===i); });
+      for (var d=0; d<5; d++) {
+        var p = document.getElementById('es-day-'+d);
+        if (p) p.classList.toggle('active', d===i);
+      }
+      updateMapDay(i);
+    });
+  });
+
+  window.openNav = function(lat, lng, name) {
+    var ua = navigator.userAgent;
+    var isIOS = /iPhone|iPad/i.test(ua);
+    if (isIOS) {
+      window.location.href = 'maps://?daddr='+lat+','+lng+'&q='+encodeURIComponent(name);
+      setTimeout(function(){ window.open('https://www.google.com/maps/dir/?api=1&destination='+lat+','+lng+'&travelmode=transit','_blank'); }, 400);
+    } else {
+      window.open('https://www.google.com/maps/dir/?api=1&destination='+lat+','+lng+'&travelmode=transit','_blank');
+    }
+  };
+  window.openXhs = function(keyword) {
+    window.location.href = 'xhsdiscover://search/'+encodeURIComponent(keyword);
+    setTimeout(function(){ window.open('https://www.xiaohongshu.com/search_result?keyword='+encodeURIComponent(keyword),'_blank'); }, 500);
+  };
+  window.openDianping = function(keyword) {
+    window.location.href = 'dianping://search?keyword='+encodeURIComponent(keyword);
+    setTimeout(function(){ window.open('https://www.dianping.com/search/keyword/7/10_'+encodeURIComponent(keyword),'_blank'); }, 500);
+  };
+
+  var allLocations = [
+    {lat:48.7262,lng:2.3652,label:'✈',name:'Aéroport ORY',day:0},
+    {lat:48.8390,lng:2.3095,label:'🏨',name:'Hotel Montparnasse',day:0},
+    {lat:48.8425,lng:2.3197,label:'🥞',name:'Rue du Montparnasse',day:1},
+    {lat:48.8593,lng:2.2842,label:'🏠',name:'Airbnb 16e',day:2},
+    {lat:48.860611,lng:2.337644,label:'🏛',name:'Louvre',day:2},
+    {lat:48.865643,lng:2.337009,label:'🍜',name:'Biubiu 麻辣烫',day:2},
+    {lat:48.886704,lng:2.343104,label:'⛪',name:'Sacré-Cœur',day:2},
+    {lat:48.858370,lng:2.294481,label:'🗼',name:'Tour Eiffel',day:2},
+    {lat:48.860193,lng:2.356311,label:'🍞',name:'Carré Pain de Mie',day:3},
+    {lat:48.855611,lng:2.365527,label:'🏘',name:'Place des Vosges',day:3},
+    {lat:48.852968,lng:2.349902,label:'⛪',name:'Notre-Dame',day:3},
+    {lat:48.859961,lng:2.326561,label:'🎨',name:"Musée d'Orsay",day:3},
+    {lat:48.854950,lng:2.339622,label:'🍲',name:'Combo Restaurant',day:3},
+    {lat:48.860385,lng:2.293565,label:'🛥',name:'Bateaux Parisiens',day:3},
+    {lat:49.0097,lng:2.5479,label:'✈',name:'CDG Airport',day:4},
+  ];
+  var dayColors = {0:'#7a9e7e',1:'#5a6472',2:'#b8935a',3:'#c9726b',4:'#5a6472'};
+  var mapMarkers = [];
+  var mapObj;
+
+  function initMap() {
+    mapObj = L.map('map', {zoomControl:false}).setView([48.860,2.330],12);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(mapObj);
+    L.control.zoom({position:'bottomright'}).addTo(mapObj);
+    allLocations.forEach(function(loc) {
+      var color = dayColors[loc.day] || '#1a1714';
+      var icon = L.divIcon({
+        className:'',
+        html:'<div style="background:'+color+';color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,0.35);border:2px solid white">'+loc.label+'</div>',
+        iconSize:[28,28],iconAnchor:[14,14]
+      });
+      var m = L.marker([loc.lat,loc.lng],{icon:icon}).addTo(mapObj)
+        .bindPopup('<b>'+loc.name+'</b><br><a href="https://www.google.com/maps/dir/?api=1&destination='+loc.lat+','+loc.lng+'" target="_blank" style="font-size:12px;color:#b8935a">Google Maps ↗</a>');
+      mapMarkers.push({marker:m,day:loc.day});
+    });
+  }
+
+  window.updateMapDay = function(dayIdx) {
+    var dm = mapMarkers.filter(function(m){ return m.day===dayIdx; });
+    if (dm.length > 0) {
+      var bounds = L.latLngBounds(dm.map(function(m){ return m.marker.getLatLng(); }));
+      mapObj.fitBounds(bounds,{padding:[40,40],maxZoom:14});
+    }
+  };
+
+  window.addEventListener('DOMContentLoaded', function() {
+    initMap();
+    updateMapDay(0);
+  });
+})();
+</script>
+</body>
+</html>
